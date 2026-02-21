@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Quiz Obrona</title>
+
+<link rel="icon" href="obronaquiz.png">
+<link rel="apple-touch-icon" href="obronaquiz.png">
+
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+
+</head>
+
+<body class="bg-black">
+
+<div id="root"></div>
+
+<script>
+
+const terms = [
+ { term:"Metody analizy strategicznej – definicja", correct:"Ocena firmy i otoczenia", wrong:["SQL","Magazyn"]},
+ { term:"Kaizen oznacza", correct:"Ciągłe doskonalenie", wrong:["Kontrola","Audyt"]},
+ { term:"Diagram Ishikawy służy do", correct:"Analizy przyczyn", wrong:["Raportów","Budżetu"]},
+];
+
+function App(){
+
+ const [i,setI]=React.useState(0);
+ const [score,setScore]=React.useState(0);
+
+ const q=terms[i];
+
+ return React.createElement("div",{className:"text-white p-6 text-center"},
+
+ React.createElement("h1",{className:"text-3xl mb-4"},"Quiz Obrona"),
+
+ React.createElement("h2",{className:"mb-4"},q.term),
+
+ q.wrong.concat(q.correct).sort(()=>Math.random()-.5).map(a=>
+
+ React.createElement("button",{
+ className:"block w-full bg-blue-700 p-3 rounded mb-2",
+ onClick:()=>{
+ if(a===q.correct) setScore(s=>s+1);
+ setI(x=>x+1);
+ }
+ },a)
+
+ ),
+
+ React.createElement("div",{className:"mt-4"},"Punkty: "+score)
+
+ );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(App));
+
+</script>
+
+</body>
+</html>
