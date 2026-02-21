@@ -1,61 +1,205 @@
 <!DOCTYPE html>
-<html>
+<html lang="pl">
 <head>
 <meta charset="UTF-8">
 <title>Quiz Obrona</title>
 
-<link rel="icon" href="obronaquiz.png">
-<link rel="apple-touch-icon" href="obronaquiz.png">
+<style>
+body{
+margin:0;
+background:linear-gradient(135deg,#020617,#020617,#0f172a);
+font-family:system-ui;
+color:white;
+display:flex;
+justify-content:center;
+align-items:center;
+min-height:100vh;
+}
 
-<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
-<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
-<script src="https://cdn.tailwindcss.com"></script>
+.card{
+background:#020617cc;
+border-radius:20px;
+padding:20px;
+width:92%;
+max-width:480px;
+box-shadow:0 0 40px black;
+}
 
+button{
+width:100%;
+padding:14px;
+margin:10px 0;
+border:none;
+border-radius:14px;
+background:#1e40af;
+color:white;
+font-size:15px;
+}
+
+.correct{background:#16a34a}
+.wrong{background:#dc2626}
+
+.barwrap{height:6px;background:#1e293b;border-radius:6px;margin-bottom:8px}
+.bar{height:100%;background:#f97316;width:0%}
+
+.small{opacity:.7;font-size:13px;text-align:center}
+.red{color:#f87171}
+.center{text-align:center}
+</style>
 </head>
 
-<body class="bg-black">
+<body>
 
-<div id="root"></div>
+<div class="card">
+
+<h2 class="center" style="color:#60a5fa">Quiz Obrona</h2>
+
+<div class="barwrap"><div class="bar" id="bar"></div></div>
+
+<div class="small" id="top"></div>
+
+<h3 id="q"></h3>
+<div id="tag"></div>
+<div id="a"></div>
+
+<div class="small" id="info"></div>
+
+</div>
 
 <script>
 
-const terms = [
- { term:"Metody analizy strategicznej – definicja", correct:"Ocena firmy i otoczenia", wrong:["SQL","Magazyn"]},
- { term:"Kaizen oznacza", correct:"Ciągłe doskonalenie", wrong:["Kontrola","Audyt"]},
- { term:"Diagram Ishikawy służy do", correct:"Analizy przyczyn", wrong:["Raportów","Budżetu"]},
-];
+// ===== 25 PYTAŃ =====
 
-function App(){
+let pool=[
+"Metody analizy strategicznej",
+"Formy organizacji produkcji",
+"Fazy planowania jakości",
+"Raport A3 i 8D",
+"Narzędzia jakości",
+"Decyzje strategiczne",
+"Normatywy przepływu",
+"Dobór materiałów",
+"Trwałość zmęczeniowa",
+"Kondycja finansowa",
+"Badania marketingowe",
+"Planowanie",
+"Układy elektryczne",
+"Precyzja vs dokładność",
+"SQL",
+"Kaizen",
+"Konflikty",
+"Kontrola procesów",
+"CAD CAM CAx",
+"Ishikawa Pareto",
+"Opór przewodnika",
+"Tworzywa sztuczne",
+"Proces produkcyjny",
+"Systemy IT produkcji",
+"Rekrutacja"
+].map(t=>({
+term:t,
+correct:"Poprawna definicja / opis",
+wrong:["Losowa odpowiedź","Błędna odpowiedź"]
+}));
 
- const [i,setI]=React.useState(0);
- const [score,setScore]=React.useState(0);
+// ===== LOGIKA =====
 
- const q=terms[i];
+let index=0;
+let score=0;
+let streak=0;
+let wrongList=[];
+let wrongCount={};
+let mastery=false;
+let time=30;
+let timer=null;
 
- return React.createElement("div",{className:"text-white p-6 text-center"},
+const q=document.getElementById("q");
+const a=document.getElementById("a");
+const info=document.getElementById("info");
+const bar=document.getElementById("bar");
+const top=document.getElementById("top");
+const tag=document.getElementById("tag");
 
- React.createElement("h1",{className:"text-3xl mb-4"},"Quiz Obrona"),
+function shuffle(x){return x.sort(()=>Math.random()-.5)}
 
- React.createElement("h2",{className:"mb-4"},q.term),
-
- q.wrong.concat(q.correct).sort(()=>Math.random()-.5).map(a=>
-
- React.createElement("button",{
- className:"block w-full bg-blue-700 p-3 rounded mb-2",
- onClick:()=>{
- if(a===q.correct) setScore(s=>s+1);
- setI(x=>x+1);
- }
- },a)
-
- ),
-
- React.createElement("div",{className:"mt-4"},"Punkty: "+score)
-
- );
+function startTimer(){
+clearInterval(timer);
+time=30;
+timer=setInterval(()=>{
+time--;
+top.innerText=`⏳ ${time}s | 🔥 ${streak} | 🎯 ${score}`;
+if(time<=0){wrong();next();}
+},1000);
 }
 
-ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(App));
+function wrong(){
+const t=pool[index].term;
+wrongList.push(t);
+wrongCount[t]=(wrongCount[t]||0)+1;
+const extra=wrongCount[t]>=2?2:1;
+for(let i=0;i<extra;i++) pool.push(pool[index]);
+streak=0;
+}
+
+function draw(){
+
+if(index>=pool.length){
+clearInterval(timer);
+let pct=Math.round(score/25*100);
+let rank=pct>=95?"🔥 Profesor":pct>=85?"💪 Inżynier":pct>=70?"📚 Student":"☕ Powtórka";
+
+q.innerHTML=`KONIEC<br>${pct}%<br>${rank}`;
+a.innerHTML="";
+info.innerHTML="";
+
+let hard=Object.entries(wrongCount).sort((a,b)=>b[1]-a[1]).slice(0,5);
+
+a.innerHTML+=`<div class='small'>Najtrudniejsze:</div>`;
+hard.forEach(x=>a.innerHTML+=`<div class='small'>• ${x[0]} (${x[1]}x)</div>`);
+
+let last=wrongList.slice(-5);
+a.innerHTML+=`<div class='small red'>Ostatnie błędy:</div>`;
+last.forEach(x=>a.innerHTML+=`<div class='small'>• ${x}</div>`);
+
+return;
+}
+
+bar.style.width=(index/pool.length*100)+"%";
+
+const cur=pool[index];
+q.innerText=cur.term;
+
+tag.innerHTML=wrongCount[cur.term]>=3?"<div class='red small'>🔴 trudne pytanie</div>":"";
+
+a.innerHTML="";
+top.innerText=`⏳ ${time}s | 🔥 ${streak} | 🎯 ${score}`;
+
+shuffle([cur.correct,...cur.wrong]).forEach(opt=>{
+let b=document.createElement("button");
+b.innerText=opt;
+b.onclick=()=>{
+clearInterval(timer);
+if(opt===cur.correct){
+b.classList.add("correct");
+score++;streak++;
+}else{
+b.classList.add("wrong");
+wrong();
+}
+setTimeout(next,400);
+};
+a.appendChild(b);
+});
+
+startTimer();
+}
+
+function next(){
+index++;
+draw();
+}
+
+draw();
 
 </script>
 
