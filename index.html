@@ -4,622 +4,147 @@
 <meta charset="UTF-8">
 <title>Quiz Obrona</title>
 
+<link rel="icon" href="obronaquiz.png">
+<link rel="apple-touch-icon" href="obronaquiz.png">
+
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
 <style>
-body{margin:0;background:#020617;color:white;font-family:system-ui;display:flex;justify-content:center;align-items:center;min-height:100vh}
-.card{background:#020617cc;border-radius:20px;padding:20px;width:95%;max-width:520px;box-shadow:0 0 40px black}
-button{width:100%;padding:12px;margin:8px 0;border:none;border-radius:12px;background:#1e40af;color:white;font-size:14px}
-.correct{background:#16a34a}
-.wrong{background:#dc2626}
-.barwrap{height:6px;background:#1e293b;border-radius:6px;margin-bottom:6px}
-.bar{height:100%;background:#f97316;width:0%}
-.small{opacity:.7;font-size:12px;text-align:center}
-.red{color:#f87171}
-.center{text-align:center}
+body{margin:0}
+@keyframes shake{0%{transform:translateX(0)}25%{transform:translateX(-8px)}50%{transform:translateX(8px)}75%{transform:translateX(-6px)}100%{transform:translateX(0)}}
+.shake{animation:shake .4s}
+.fade{animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
 </style>
 </head>
 
-<body>
+<body class="bg-gradient-to-br from-black via-blue-950 to-black">
+<div id="root"></div>
 
-<div class="card">
-<h2 class="center" style="color:#60a5fa">Quiz Obrona</h2>
-<div class="barwrap"><div class="bar" id="bar"></div></div>
-<div class="small" id="top"></div>
-<h3 id="q"></h3>
-<div id="tag"></div>
-<div id="a"></div>
-<div class="small" id="info"></div>
-</div>
+<audio id="good" src="https://assets.mixkit.co/sfx/preview/mixkit-achievement-bell-600.mp3"></audio>
+<audio id="bad" src="https://assets.mixkit.co/sfx/preview/mixkit-wrong-answer-fail-notification-946.mp3"></audio>
 
 <script>
-
-// ================= PEŁNA BAZA PYTAŃ =================
-
-const base = [
-
-/* 1 */
-["Metody analizy strategicznej – Definicja",
-"Zestaw narzędzi oceny sytuacji przedsiębiorstwa i otoczenia w celu wyboru kierunków rozwoju.",
-["Dotyczy wyłącznie finansów","Służy tylko kontroli jakości"]],
-
-["Metody analizy strategicznej – Istota",
-"Identyfikacja mocnych i słabych stron oraz szans i zagrożeń, ograniczenie ryzyka decyzyjnego.",
-["Planowanie operacyjne","Kontrola magazynu"]],
-
-["Metody analizy strategicznej – Kluczowe metody",
-"SWOT, PESTEL, pięć sił Portera, kluczowe czynniki sukcesu.",
-["SQL i ERP","Kaizen i 5S"]],
-
-["Metody analizy strategicznej – Znaczenie",
-"Stanowi fundament racjonalnych decyzji strategicznych inżyniera zarządzania.",
-["Dotyczy tylko HR","Nie wpływa na strategię"]],
-
-["Metody analizy strategicznej – Podchwytliwe",
-"SWOT łączy analizę wnętrza firmy i jej otoczenia.",
-["SWOT bada tylko rynek","SWOT dotyczy wyłącznie kosztów"]],
-
-/* 2 */
-["Formy organizacji produkcji – Definicja",
-"Sposób uporządkowania zasobów w celu sprawnego wytwarzania.",
-["Rodzaj marketingu","Typ rachunkowości"]],
-
-["Formy organizacji produkcji – Rodzaje",
-"Jednostkowa, seryjna, masowa.",
-["Strategiczna i taktyczna","Ręczna i automatyczna"]],
-
-["Typy organizacji produkcji",
-"Potokowa, niepotokowa, gniazdowa.",
-["Lean i Agile","MRP i ERP"]],
-
-["Znaczenie organizacji produkcji",
-"Wpływa na koszty, jakość i terminowość.",
-["Dotyczy tylko logistyki","Nie wpływa na klienta"]],
-
-["Podchwytliwe – produkcja masowa",
-"Charakteryzuje się dużą powtarzalnością.",
-["Jest zawsze jednostkowa","Nie ma standaryzacji"]],
-
-/* 3 */
-["Planowanie jakości – Definicja",
-"Proces zapewnienia spełnienia wymagań klienta jeszcze przed produkcją.",
-["Kontrola końcowa","Audyt finansowy"]],
-
-["Planowanie jakości – Istota",
-"Podejście zapobiegawcze zamiast reaktywnego.",
-["Usuwanie reklamacji","Raportowanie strat"]],
-
-["Fazy planowania jakości",
-"Identyfikacja potrzeb, projekt procesu, punkty kontroli, dokumentacja, doskonalenie.",
-["Rekrutacja i szkolenia","Budżetowanie"]],
-
-["Znaczenie planowania jakości",
-"Tańsze i skuteczniejsze niż kontrola końcowa.",
-["Nie wpływa na koszty","Dotyczy tylko norm"]],
-
-["Podchwytliwe – planowanie jakości",
-"Jakość projektuje się, a nie tylko kontroluje.",
-["Jakość sprawdza się na końcu","Dotyczy wyłącznie produkcji"]],
-
-  
-
-/* 4 */
-["Raport A3 – definicja",
-"Narzędzie Lean do syntetycznego opisu problemu, przyczyn i działań na jednej stronie.",
-["Metoda finansowa","Rodzaj audytu"]],
-
-["Metoda 8D – istota",
-"Zespołowe, trwałe eliminowanie przyczyn problemów jakościowych.",
-["Kontrola końcowa","Plan produkcji"]],
-
-["Raport A3 – etapy",
-"Definicja problemu, analiza przyczyn, działania, standaryzacja.",
-["Rekrutacja","Budżetowanie"]],
-
-["8D – kroki",
-"D1–D8: zespół, opis, działania natychmiastowe, przyczyny, korekty, wdrożenie, zapobieganie, podsumowanie.",
-["Fazy planowania","Cykl PDCA"]],
-
-["A3 i 8D – podchwytliwe",
-"Skupiają się na przyczynie źródłowej, nie na objawach.",
-["Usuwają tylko skutki","Są jednorazowe"]],
-
-/* 5 */
-["Narzędzia jakości – tradycyjne",
-"Ishikawa, Pareto, histogram, karty kontrolne.",
-["ERP","SQL"]],
-
-["Narzędzia jakości – współczesne",
-"FMEA, SPC, Six Sigma, Lean.",
-["MRP","CRM"]],
-
-["Istota narzędzi jakości",
-"Decyzje oparte na danych i redukcja zmienności.",
-["Marketing","HR"]],
-
-["Znaczenie narzędzi jakości",
-"Poprawa efektywności i stabilności procesów.",
-["Nie wpływają na koszty","Dotyczą tylko dokumentów"]],
-
-["Podchwytliwe – FMEA",
-"Stosuje się ją już na etapie projektowania.",
-["Dopiero po awarii","Tylko w kontroli końcowej"]],
-
-/* 6 */
-["Decyzje strategiczne – definicja",
-"Długookresowe decyzje dotyczące struktury i technologii systemu.",
-["Operacyjne poprawki","Szkolenia"]],
-
-["Obszary decyzji strategicznych",
-"Technologia, lokalizacja, zdolności, organizacja.",
-["Kadry","Marketing"]],
-
-["Znaczenie decyzji strategicznych",
-"Determinują konkurencyjność latami.",
-["Dotyczą tylko bieżącego roku","Nie wpływają na koszty"]],
-
-["Projektowanie systemu – istota",
-"Równowaga koszt–jakość–elastyczność.",
-["Tylko minimalizacja kosztów","Tylko automatyzacja"]],
-
-["Podchwytliwe – decyzje strategiczne",
-"Są trudne do odwrócenia.",
-["Łatwo je cofnąć","Nie mają skutków długofalowych"]],
-
-/* 7 */
-["Normatywy przepływu – definicja",
-"Wskaźniki planowania i kontroli produkcji.",
-["Metody marketingowe","System premiowy"]],
-
-["Rodzaje normatywów",
-"Zapas WIP, cykl, partia, przepustowość.",
-["Kadry","Budżet"]],
-
-["Istota normatywów",
-"Płynność produkcji i redukcja przestojów.",
-["Rekrutacja","Kontrola finansowa"]],
-
-["Znaczenie normatywów",
-"Synchronizacja stanowisk.",
-["Nie wpływają na proces","Dotyczą tylko magazynu"]],
-
-["Podchwytliwe – normatywy",
-"Ograniczają marnotrawstwo.",
-["Zwiększają zapasy","Spowalniają produkcję"]],
-
-/* 8 */
-["Dobór materiałów – definicja",
-"Wybór materiału spełniającego wymagania techniczne i ekonomiczne.",
-["Marketing","Logistyka"]],
-
-["Zasady doboru materiałów",
-"Właściwości, technologia, koszt, środowisko.",
-["Tylko cena","Tylko dostępność"]],
-
-["Etapy projektowania materiałowego",
-"Analiza funkcji, wymagania, warianty, wybór, weryfikacja.",
-["Rekrutacja","Audyt"]],
-
-["Znaczenie doboru materiałów",
-"Wpływa na trwałość i koszt wyrobu.",
-["Nie wpływa na jakość","Dotyczy tylko zakupów"]],
-
-["Podchwytliwe – dobór materiałów",
-"To decyzja strategiczno-technologiczna.",
-["Czysto operacyjna","Dotyczy tylko magazynu"]],
-
-/* 9 */
-["Trwałość zmęczeniowa – definicja",
-"Zdolność do pracy przy obciążeniach cyklicznych.",
-["Odporność chemiczna","Twardość"]],
-
-["Istota zmęczenia",
-"Mikropęknięcia narastające w czasie.",
-["Jednorazowe pęknięcie","Korozja"]],
-
-["Czynniki zmęczenia",
-"Amplituda, cykle, karby, materiał.",
-["Marketing","Kadry"]],
-
-["Znaczenie zmęczenia",
-"Zapobieganie nagłym awariom.",
-["Nie wpływa na bezpieczeństwo","Dotyczy tylko estetyki"]],
-
-["Podchwytliwe – zmęczenie",
-"Może wystąpić poniżej wytrzymałości statycznej.",
-["Tylko przy przeciążeniu","Tylko przy korozji"]],
-
-/* 10 */
-["Ocena kondycji finansowej – definicja",
-"Analiza zdolności firmy do regulowania zobowiązań i generowania zysku.",
-["Marketing","Kontrola jakości"]],
-
-["Metody oceny finansowej",
-"Analiza wskaźnikowa, cash flow, porównawcza, scenariuszowa.",
-["Lean","Kaizen"]],
-
-["Grupy wskaźników finansowych",
-"Płynność, zadłużenie, rentowność, sprawność.",
-["Kadry","Logistyka"]],
-
-["Znaczenie analizy finansowej",
-"Podstawa decyzji inwestycyjnych i rozwojowych.",
-["Nie wpływa na strategię","Dotyczy tylko księgowych"]],
-
-["Podchwytliwe – kondycja finansowa",
-"Wyznacza realne granice rozwoju przedsiębiorstwa.",
-["Nie wpływa na inwestycje","Jest drugorzędna"]],
-
-/* 11 */
-["Badania rynkowe – definicja",
-"Gromadzenie danych o rynku i klientach.",
-["Kontrola jakości","MRP"]],
-
-["Rodzaje badań marketingowych",
-"Rynek, konsumenci, konkurencja, satysfakcja.",
-["Kadry","Utrzymanie ruchu"]],
-
-["Istota badań rynkowych",
-"Ograniczenie ryzyka decyzji.",
-["Tworzenie dokumentacji","Rekrutacja"]],
-
-["Znaczenie badań marketingowych",
-"Lepsze pozycjonowanie produktu.",
-["Nie wpływają na sprzedaż","Są tylko formalnością"]],
-
-["Podchwytliwe – badania",
-"Pozwalają podejmować decyzje na podstawie danych.",
-["Opierają się na intuicji","Nie mają wpływu na strategię"]],
-
-/* 12 */
-["Planowanie – definicja",
-"Wyznaczanie celów i działań.",
-["Kontrola","Audyt"]],
-
-["Cele planowania",
-"Koordynacja, redukcja ryzyka, wykorzystanie zasobów.",
-["Marketing","Rekrutacja"]],
-
-["Zasady planowania",
-"Celowość, realność, elastyczność, kompleksowość.",
-["Dowolność","Brak kontroli"]],
-
-["Rodzaje planów",
-"Strategiczne, taktyczne, operacyjne.",
-["Finansowe","Kadrowe"]],
-
-["Podchwytliwe – planowanie",
-"Jest procesem ciągłym.",
-["Jest jednorazowe","Nie podlega korektom"]],
-
-/* 13 */
-["Układy elektryczne – elementy",
-"Źródła, przewody, rezystory, zabezpieczenia.",
-["ERP","CRM"]],
-
-["Układy elektroniczne – elementy",
-"Diody, tranzystory, kondensatory, układy scalone.",
-["Lean","Six Sigma"]],
-
-["Istota układów",
-"Przesył energii i informacji.",
-["Marketing","Kadry"]],
-
-["Znaczenie znajomości układów",
-"Diagnozowanie usterek.",
-["Niepotrzebne w inżynierii","Dotyczy tylko elektryków"]],
-
-["Podchwytliwe – elektronika",
-"Przetwarza sygnały, nie tylko energię.",
-["Tylko zasilanie","Brak sterowania"]],
-
-/* 14 */
-["Dokładność – definicja",
-"Bliskość wartości rzeczywistej.",
-["Powtarzalność","Szybkość"]],
-
-["Precyzja – definicja",
-"Powtarzalność pomiarów.",
-["Dokładność","Kalibracja"]],
-
-["Różnica precyzja/dokładność",
-"Można być precyzyjnym, ale niedokładnym.",
-["To to samo","Nie ma znaczenia"]],
-
-["Znaczenie w praktyce",
-"Stabilność vs poprawność procesu.",
-["Dotyczy tylko laboratoriów","Nie wpływa na produkcję"]],
-
-["Podchwytliwe – pomiary",
-"Dąży się do obu jednocześnie.",
-["Wystarczy jedno","Nie trzeba kalibracji"]],
-
-/* 15 */
-["SQL – definicja",
-"Język zapytań do baz danych.",
-["System ERP","Język C"]],
-
-["Grupy poleceń SQL",
-"DDL, DML, DQL, DCL.",
-["CAD CAM","MRP"]],
-
-["Zastosowanie SQL",
-"Raporty i analiza danych.",
-["Sterowanie maszyną","Projektowanie"]],
-
-["Znaczenie SQL",
-"Przekształca dane w informacje.",
-["Nie wpływa na decyzje","Dotyczy tylko IT"]],
-
-["Podchwytliwe – SQL",
-"Użytkownik nie musi znać struktury fizycznej danych.",
-["Musi znać serwer","Dotyczy tylko administratorów"]],
-
-/* 16 */
-["Kaizen – definicja",
-"Ciągłe doskonalenie.",
-["Audyt","Kontrola"]],
-
-["Założenia Kaizen",
-"Małe kroki, udział wszystkich.",
-["Jednorazowe zmiany","Tylko menedżerowie"]],
-
-["Zastosowanie Kaizen",
-"Optymalizacja procesów.",
-["Marketing","Kadry"]],
-
-["Korzyści Kaizen",
-"Redukcja kosztów i poprawa jakości.",
-["Wzrost biurokracji","Brak efektów"]],
-
-["Podchwytliwe – Kaizen",
-"To filozofia, nie projekt.",
-["Jednorazowa akcja","Tylko szkolenie"]],
-
-/* 17 */
-["Konflikt interpersonalny – definicja",
-"Sprzeczność interesów.",
-["Audyt","Kontrola"]],
-
-["Rodzaje konfliktów",
-"Wewnątrzgrupowe i międzygrupowe.",
-["Strategiczne","Operacyjne"]],
-
-["Skutki konfliktów",
-"Pozytywne i negatywne.",
-["Tylko negatywne","Bez znaczenia"]],
-
-["Rola inżyniera",
-"Zarządzanie konfliktami.",
-["Ignorowanie","Eskalacja"]],
-
-["Podchwytliwe – konflikt",
-"Może być źródłem rozwoju.",
-["Zawsze szkodzi","Trzeba unikać"]],
-
-/* 18 */
-["Kontrola procesów – definicja",
-"Monitorowanie przebiegu produkcji.",
-["Marketing","Rekrutacja"]],
-
-["Rodzaje kontroli",
-"Wstępna, międzyoperacyjna, końcowa.",
-["Finansowa","Kadrowa"]],
-
-["Metody kontroli",
-"SPC, pomiary, audyty.",
-["Lean","Kaizen"]],
-
-["Znaczenie kontroli",
-"Zapobieganie błędom.",
-["Tylko wykrywanie","Nie wpływa na jakość"]],
-
-["Podchwytliwe – kontrola",
-"Lepiej zapobiegać niż korygować.",
-["Wystarczy kontrola końcowa","Niepotrzebna prewencja"]],
-
-/* 19 */
-["CAD – definicja",
-"Projektowanie komputerowe.",
-["Kontrola jakości","ERP"]],
-
-["CAM – definicja",
-"Wspomaganie wytwarzania.",
-["Marketing","Kadry"]],
-
-["CAE – definicja",
-"Analizy inżynierskie.",
-["Audyt","Planowanie"]],
-
-["Zastosowanie CAx",
-"Skrócenie czasu wdrożeń.",
-["Nie wpływa na produkcję","Tylko dokumentacja"]],
-
-["Podchwytliwe – CAx",
-"Integruje projekt z produkcją.",
-["Oddziela działy","Nie wspiera decyzji"]],
-
-/* 20 */
-["Ishikawa – istota",
-"Identyfikacja przyczyn problemu.",
-["Budżet","Marketing"]],
-
-["Pareto – istota",
-"80/20.",
-["Lean","Kaizen"]],
-
-["Zastosowanie Ishikawy",
-"Analiza źródeł błędów.",
-["Raport sprzedaży","Kadry"]],
-
-["Zastosowanie Pareto",
-"Priorytetyzacja problemów.",
-["Rekrutacja","Audyt"]],
-
-["Podchwytliwe – Ishikawa+Pareto",
-"Najpierw przyczyny, potem ważność.",
-["Na odwrót","Jedno narzędzie"]],
-
-/* 21 */
-["Opór elektryczny – wzór",
-"R = ρ·l/S",
-["U=IR","P=UI"]],
-
-["Wpływ długości",
-"Dłuższy = większy opór.",
-["Nie zmienia","Zmniejsza"]],
-
-["Wpływ przekroju",
-"Większy = mniejszy opór.",
-["Większy = większy","Bez wpływu"]],
-
-["Znaczenie praktyczne",
-"Bezpieczeństwo instalacji.",
-["Estetyka","Marketing"]],
-
-["Podchwytliwe – przewodnik",
-"Cienki kabel się nagrzewa.",
-["Gruby bardziej","Nie ma znaczenia"]],
-
-/* 22 */
-["Tworzywa – zalety",
-"Lekkość, formowalność.",
-["Korozja","Kruchość"]],
-
-["Tworzywa – wady",
-"Temperatura, środowisko.",
-["Brak zastosowań","Zbyt drogie"]],
-
-["Recykling materiałowy",
-"Ponowne przetwarzanie.",
-["Spalanie","Składowanie"]],
-
-["Znaczenie recyklingu",
-"Ograniczenie odpadów.",
-["Zwiększa koszty","Bez wpływu"]],
-
-["Podchwytliwe – tworzywa",
-"Liczy się cały cykl życia.",
-["Tylko cena","Tylko masa"]],
-
-/* 23 */
-["Proces produkcyjny – definicja",
-"Zbiór działań wytwórczych.",
-["Marketing","HR"]],
-
-["Elementy procesu",
-"Technologiczny, pomocniczy, obsługowy.",
-["Kadry","Sprzedaż"]],
-
-["Cechy procesu",
-"Ciągłość, zmienność, złożoność.",
-["Stałość","Brak zakłóceń"]],
-
-["Znaczenie cech",
-"Podstawa doskonalenia.",
-["Bez znaczenia","Tylko teoria"]],
-
-["Podchwytliwe – proces",
-"Wymaga spojrzenia całościowego.",
-["Tylko stanowisko","Tylko maszyna"]],
-
-/* 24 */
-["Systemy IT produkcji – definicja",
-"Zintegrowane systemy sterowania produkcją.",
-["CRM","HR"]],
-
-["Klasy systemów",
-"ERP, MRP, MES, APS, SCADA.",
-["SQL","CAD"]],
-
-["Znaczenie systemów",
-"Skrócenie czasów realizacji.",
-["Nie wpływają na zapasy","Tylko raporty"]],
-
-["Istota systemów",
-"Integracja danych.",
-["Rozproszenie","Izolacja działów"]],
-
-["Podchwytliwe – MES",
-"Działa na hali w czasie rzeczywistym.",
-["Tylko w biurze","Tylko planowanie"]],
-
-/* 25 */
-["Rekrutacja – definicja",
-"Pozyskiwanie kandydatów.",
-["Audyt","Kontrola"]],
-
-["Selekcja – definicja",
-"Wybór najlepszego.",
-["Szkolenie","Adaptacja"]],
-
-["Etapy rekrutacji",
-"Analiza potrzeb, ogłoszenie, rozmowy.",
-["Lean","Kaizen"]],
-
-["Znaczenie rekrutacji",
-"Efektywność zespołów.",
-["Nie wpływa na firmę","Tylko formalność"]],
-
-["Podchwytliwe – rekrutacja",
-"To inwestycja długoterminowa.",
-["Jednorazowy koszt","Bez znaczenia"]]
-
-
+function fire(){confetti({particleCount:120,spread:70,origin:{y:.6}})}
+function rank(p){if(p>=95)return"🔥 Profesor";if(p>=85)return"💪 Inżynier";if(p>=70)return"📚 Student";return"☕ Powtórka";}
+
+/* ===== 25 tematów ===== */
+const base=[
+["Metody analizy strategicznej","Ocena firmy i otoczenia","S/W + szanse/zagrożenia","SWOT PESTEL Porter","Zmniejsza ryzyko","SWOT łączy wnętrze i otoczenie"],
+["Formy organizacji produkcji","Układ zasobów","Efektywność","Jedn/seryj/mas","Wpływa na koszty","Potok ≠ masowa"],
+["Planowanie jakości","Projektowanie jakości","Zapobieganie","Wym→proces","Tańsze niż kontrola","ISO ≠ planowanie"],
+["Raport A3 / 8D","Rozwiązywanie problemów","Przyczyny źródłowe","D1–D8","Uczenie organizacji","8D ≠ gaszenie"],
+["Narzędzia jakości","Analiza danych","Zmienność","Ishikawa FMEA SPC","Poprawa jakości","Pareto ≠ wszystko"],
+["Decyzje strategiczne","Projekt systemu","Koszt vs jakość","Tech/lokalizacja","Długofalowe","Trudne do cofnięcia"],
+["Normatywy produkcji","Sterowanie przepływem","Płynność","Cykl/WIP","Redukcja strat","Więcej zapasu ≠ szybciej"],
+["Dobór materiałów","Wybór materiału","Kompromis techno-eko","Właściwości/koszt","Trwałość wyrobu","Drogi ≠ najlepszy"],
+["Trwałość zmęczeniowa","Obciążenia cykliczne","Mikropęknięcia","Amplituda","Bezpieczeństwo","Małe siły niszczą"],
+["Kondycja finansowa","Analiza finansowa","Płynność/rentowność","Wskaźniki","Decyzje inwest.","Zysk ≠ płynność"],
+["Badania rynku","Poznanie klienta","Dane zamiast intuicji","Preferencje","Lepsze decyzje","Cena ≠ wszystko"],
+["Planowanie","Wyznaczanie celów","Zmniejsza niepewność","Strateg/oper","Koordynacja","Plan ≠ beton"],
+["Układy elektryczne","Zespół elementów","Sterowanie","Rezystor/dioda","Eksploatacja","Elektr ≠ elektron"],
+["Precyzja vs dokładność","Jakość pomiaru","Powtarzalność vs prawda","Kalibracja","Stabilność","Precyz ≠ dokład"],
+["SQL","Język zapytań","Dostęp do danych","DDL/DML/DQL","Raporty","SQL ≠ Excel"],
+["Kaizen","Ciągłe doskonalenie","Małe kroki","Zaangażowanie","Efektywność","Kaizen ≠ projekt"],
+["Konflikty","Sprzeczne interesy","Komunikacja","Wewn/między","Rozwój","Konflikt ≠ zło"],
+["Kontrola produkcji","Monitor procesu","Zapobieganie","SPC","Jakość","Kontrola ≠ naprawa"],
+["CAD/CAM","Wsparcie IT","Integracja","CAD CAM CAE","Szybkość","CAD ≠ rys"],
+["Ishikawa/Pareto","Analiza problemów","80/20","Hierarchia","Skupienie","Nie wszystko ważne"],
+["Opór przewodnika","R=ρl/S","Energia","Przekrój","Bezpieczeństwo","Cieńszy ≠ lepszy"],
+["Tworzywa sztuczne","Polimery","Lekkość","Recykling","Środowisko","Plastik ≠ zło"],
+["Proces produkcyjny","Zbiór działań","Koordynacja","Gł/pom","Koszty","Transport=proces"],
+["Systemy IT","ERP MES","Integracja","MRP APS","Sterowanie","Excel ≠ MES"],
+["Rekrutacja","Dobór ludzi","Kompetencje","CV/rozmowa","Efektywność","CV ≠ człowiek"]
 ];
 
-// (dla czytelności skracam tu opis — w Twoim realnym pliku byłoby
-// analogicznie uzupełnione aż do 25 zagadnienia × 5 kart)
-
-
-// ================= SILNIK QUIZU =================
-
-let pool = base.map(x=>({term:x[0],correct:x[1],wrong:x[2]}));
-let index=0,score=0,streak=0,time=30;
-let wrongList=[],wrongCount={};
-
-const q=document.getElementById("q");
-const a=document.getElementById("a");
-const bar=document.getElementById("bar");
-const top=document.getElementById("top");
-const tag=document.getElementById("tag");
-
-function shuffle(x){return x.sort(()=>Math.random()-.5)}
-
-function wrong(){
-const t=pool[index].term;
-wrongList.push(t);
-wrongCount[t]=(wrongCount[t]||0)+1;
-const extra=wrongCount[t]>=2?2:1;
-for(let i=0;i<extra;i++) pool.push(pool[index]);
-streak=0;
-}
-
-function draw(){
-if(index>=pool.length){
-q.innerHTML="KONIEC";
-a.innerHTML=`<h2>${score}/${base.length}</h2>`;
-return;
-}
-
-bar.style.width=(index/pool.length*100)+"%";
-const cur=pool[index];
-q.innerText=cur.term;
-tag.innerHTML=wrongCount[cur.term]>=3?"<div class='red small'>🔴 trudne</div>":"";
-a.innerHTML="";
-shuffle([cur.correct,...cur.wrong]).forEach(opt=>{
-let b=document.createElement("button");
-b.innerText=opt;
-b.onclick=()=>{
-if(opt===cur.correct){b.classList.add("correct");score++;streak++;}
-else{b.classList.add("wrong");wrong();}
-setTimeout(()=>{index++;draw();},300);
-};
-a.appendChild(b);
+const questions=[];
+base.forEach(b=>{
+ questions.push({term:b[0]+" – definicja",correct:b[1],wrong:["SQL","Magazyn"]});
+ questions.push({term:b[0]+" – istota",correct:b[2],wrong:["Kontrola","Kadry"]});
+ questions.push({term:b[0]+" – elementy",correct:b[3],wrong:["Excel","CRM"]});
+ questions.push({term:b[0]+" – znaczenie",correct:b[4],wrong:["Formalność","Dekoracja"]});
+ questions.push({term:b[0]+" – podchwytliwe",correct:b[5],wrong:["Zawsze","Nigdy"]});
 });
+
+function App(){
+ const [pool,setPool]=React.useState([...questions]);
+ const [i,setI]=React.useState(0);
+ const [score,setScore]=React.useState(0);
+ const [sel,setSel]=React.useState(null);
+ const [time,setTime]=React.useState(30);
+ const [streak,setStreak]=React.useState(0);
+ const [opts,setOpts]=React.useState([]);
+ const [wrongList,setWrongList]=React.useState([]);
+ const [wrongCount,setWrongCount]=React.useState({});
+ const [mastery,setMastery]=React.useState(true);
+ const [shake,setShake]=React.useState(false);
+ const [lastWrong,setLastWrong]=React.useState(false);
+
+ const q=pool[i];
+
+ React.useEffect(()=>{setOpts([...q.wrong,q.correct].sort(()=>Math.random()-.5));},[i]);
+
+ React.useEffect(()=>{
+  if(sel) return;
+  if(time===0){fail();return;}
+  const t=setTimeout(()=>setTime(t=>t-1),1000);
+  return ()=>clearTimeout(t);
+ },[time,sel]);
+
+ function fail(){
+  document.getElementById("bad").play();
+  setSel("X"); setStreak(0); setShake(true); setLastWrong(true);
+  setTimeout(()=>setShake(false),400);
+  setWrongList(w=>[...w,q.term]);
+  setWrongCount(p=>{const c=(p[q.term]||0)+1;if(mastery)setPool(x=>[...x,q]);return{...p,[q.term]:c};});
+ }
+
+ if(i>=pool.length){
+  const pct=Math.round(score/questions.length*100);
+  return React.createElement("div",{className:"min-h-screen flex flex-col items-center justify-center text-white p-6"},
+   pct===100&&React.createElement("div",{className:"text-yellow-400 text-5xl font-black mb-4"},"PERFECT 💯"),
+   React.createElement("div",{className:"text-6xl font-black text-green-400"},pct+"%"),
+   React.createElement("div",{className:"mt-2 text-xl"},rank(pct)),
+   wrongList.length>0&&React.createElement("div",{className:"mt-4 w-full max-w-md text-sm bg-red-950/40 p-4 rounded"},
+    React.createElement("div",{className:"font-bold mb-2 text-red-400"},"Ostatnie błędy:"),
+    wrongList.slice(-5).map((w,ix)=>React.createElement("div",{key:ix},"• "+w))
+   ),
+   React.createElement("button",{className:"mt-6 px-6 py-3 bg-blue-600 rounded-xl",onClick:()=>location.reload()},"Restart")
+  );
+ }
+
+ return React.createElement("div",{className:"min-h-screen flex flex-col items-center justify-center text-white p-6 fade"},
+  React.createElement("div",{className:"w-20 h-20 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-4xl font-black mb-4"},"Q"),
+  React.createElement("div",{className:"mb-2"},"⏳ "+time+"s   🔥 "+streak),
+  React.createElement("div",{className:"w-full max-w-md h-2 bg-blue-950 rounded mb-4"},
+    React.createElement("div",{className:"h-2 bg-blue-400 rounded",style:{width:`${(i/pool.length)*100}%`}})
+  ),
+  React.createElement("button",{className:"mb-3 text-xs px-4 py-1 rounded-full bg-red-800",onClick:()=>setMastery(m=>!m)},mastery?"😈 Tryb opanowania ON":"😈 Tryb opanowania OFF"),
+  React.createElement("div",{className:"p-6 rounded-xl w-full max-w-md relative "+(shake?"shake ":"")+(lastWrong?"shadow-red-500/60 shadow-xl ":"shadow-lg bg-blue-900/40")},
+    React.createElement("h2",{className:"mb-2 text-center"},q.term),
+    wrongCount[q.term]>=3&&React.createElement("div",{className:"text-red-400 text-xs text-center mb-2"},"🔴 Trudne pytanie"),
+    sel==="X"&&React.createElement("div",{className:"absolute inset-0 flex flex-col items-center justify-center pointer-events-none"},
+      React.createElement("div",{className:"text-red-500 text-8xl font-black animate-pulse"},"✖"),
+      React.createElement("div",{className:"mt-2 text-red-400 text-xl font-bold"},"ŹLE")
+    ),
+    sel&&sel!=="X"&&React.createElement("div",{className:"absolute inset-0 flex items-center justify-center pointer-events-none"},
+      React.createElement("div",{className:"text-green-400 text-4xl font-black animate-pulse"},"DOBRZE")
+    ),
+    opts.map(o=>React.createElement("button",{className:"block w-full p-3 rounded mb-2 transition "+
+      (sel?o===q.correct?"bg-green-500 text-black":sel===o?"bg-red-500 text-black":"bg-blue-800 opacity-40":"bg-blue-700 hover:bg-blue-600"),
+      onClick:()=>{if(sel)return;setSel(o);if(o===q.correct){document.getElementById("good").play();fire();setScore(s=>s+1);setStreak(s=>s+1);setLastWrong(false);}else fail();}
+    },o)),
+    sel&&React.createElement("button",{className:"mt-4 w-full bg-blue-500 text-black p-3 rounded hover:bg-blue-400",
+      onClick:()=>{setSel(null);setTime(30);setI(x=>x+1);}
+    },"Następne")
+  )
+ );
 }
 
-draw();
-
+ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(App));
 </script>
-
 </body>
 </html>
